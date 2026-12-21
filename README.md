@@ -28,9 +28,10 @@ systems problem, not boilerplate:
 | Infrastructure cost must stay near zero for a project with no real traffic | Terraform-managed AWS environment that's `apply`'d for a demo and `destroy`'d the same day |
 
 In short: this repo is a working demonstration of event-driven microservices, CQRS, the transactional
-outbox pattern, exactly-once consumer semantics, clean/hexagonal architecture enforced with ArchUnit,
-and a local-to-cloud deployment pipeline (Docker Compose → kind → Terraform/EKS/Argo CD) — built and
-documented the way a real system would be, including the ADRs explaining every non-obvious call.
+outbox pattern, exactly-once consumer semantics, a layered controller/service/repository/model
+structure with boundaries enforced by ArchUnit (not just convention), and a local-to-cloud deployment
+pipeline (Docker Compose → kind → Terraform/EKS/Argo CD) — built and documented the way a real system
+would be, including the ADRs explaining every non-obvious call.
 
 **This repo is backend only.** The React frontend lives in a separate repository and is built strictly
 against the REST/OpenAPI and WebSocket contracts this repo exposes — the two are developed
@@ -169,8 +170,8 @@ runs and can be demoed, not a pile of unfinished stubs.
 Within Phase 1, services are being added in this order, each introducing one new concept on top of the
 last:
 
-1. `account-service` — simplest service: Spring Boot + hexagonal package layout + ArchUnit layering
-   checks, REST only, no Kafka yet.
+1. `account-service` — simplest service: Spring Boot + controller/service/repository/model layout +
+   ArchUnit layering checks, REST only, no Kafka yet.
 2. `ledger-service` — the transactional outbox pattern and the append-only ledger model.
 3. `order-service` — idempotency keys, a synchronous call to another service (ledger holds), and
    publishing to Kafka via the outbox.
