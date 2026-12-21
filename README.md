@@ -110,6 +110,7 @@ Full Mermaid sequence diagram: [`docs/architecture.md`](docs/architecture.md).
   and leaderboards.
 - **Auth**: Cognito via Spring Security OAuth2 Resource Server.
 - **Testing**: JUnit 5, AssertJ, Testcontainers, ArchUnit (layering enforcement).
+- **Code style**: Spotless + Google Java Format, enforced on every module's `check` task.
 - **API docs**: springdoc-openapi — generated specs are the contract the frontend repo builds against.
 - **Analytics**: Snowflake (Snowpipe Streaming, Dynamic Tables, Snowpark, Streamlit) — off the trading
   path, see [ADR 6](docs/adr/0006-snowflake-off-trading-path.md).
@@ -124,7 +125,7 @@ gridiron-exchange-be/
   settings.gradle.kts
   build.gradle.kts
   gradle/libs.versions.toml     # version catalog
-  build-logic/                  # convention plugins (java, spring-boot-service, testing)
+  build-logic/                  # convention plugins (java, java-library, spring-boot-service, testing)
   libs/
     event-contracts/            # versioned event records, topic name constants
     platform/                   # thin cross-cutting helpers (error format, tracing, outbox relay)
