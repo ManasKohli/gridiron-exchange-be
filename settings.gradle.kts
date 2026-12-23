@@ -1,0 +1,22 @@
+rootProject.name = "gridiron-exchange-be"
+
+pluginManagement {
+    includeBuild("build-logic")
+}
+
+plugins {
+    // Lets Gradle auto-provision a JDK 25 toolchain if one isn't already installed/detected.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+}
+
+include(
+    "libs:event-contracts",
+    "libs:platform",
+    "services:ledger-service",
+)
