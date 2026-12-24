@@ -18,5 +18,6 @@ dependencyResolutionManagement {
 include(
     "libs:event-contracts",
     "libs:platform",
+    "services:account-service",
     "services:ledger-service",
 )
