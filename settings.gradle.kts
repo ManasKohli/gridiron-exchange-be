@@ -20,4 +20,5 @@ include(
     "libs:platform",
     "services:account-service",
     "services:ledger-service",
+    "services:order-service",
 )
