@@ -21,4 +21,5 @@ include(
     "services:account-service",
     "services:ledger-service",
     "services:order-service",
+    "services:matching-engine",
 )
