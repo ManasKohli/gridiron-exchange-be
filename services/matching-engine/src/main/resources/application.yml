@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: matching-engine
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: matching-engine
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.gridiron.exchange.contracts.event
+        # order-service's outbox relay publishes the already-serialized payload as a plain JSON
+        # string (no Spring __TypeId__ header, see OutboxRelayImpl) — so this deserializer must be
+        # told the target type directly instead of trying to read it off the record.
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.gridiron.exchange.contracts.event.OrderPlacedEvent
+
+server:
+  port: 8084
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized

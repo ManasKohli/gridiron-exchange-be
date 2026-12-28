@@ -141,14 +141,21 @@ gridiron-exchange-be/
 
 ## Running locally
 
-Not wired up yet — local infra (`infra/docker-compose/`) and the first service come in Phase 1 below.
-Once added:
-
 ```
 ./gradlew build                 # build + test everything currently in the repo
-docker compose -f infra/docker-compose/docker-compose.yml up -d   # Postgres/Redis/Kafka/Grafana
-./gradlew :services:<name>:bootRun
+
+# Build the four Phase 1 service jars the Dockerfiles expect, then bring up the stack:
+./gradlew :services:account-service:bootJar :services:order-service:bootJar \
+          :services:ledger-service:bootJar :services:matching-engine:bootJar
+docker compose -f infra/docker-compose/docker-compose.yml up -d --build
+
+./gradlew :services:<name>:bootRun   # or run one service outside Docker against the compose infra
 ```
+
+`infra/docker-compose/docker-compose.yml` brings up Postgres (one container, one database + role per
+service via `init-multiple-dbs.sql`) and a single-node Kafka broker in KRaft mode, then builds and
+starts `account-service`, `order-service`, `ledger-service` and `matching-engine` from their own
+`Dockerfile`s. Redis and Grafana aren't needed until Phase 2/5 and aren't in the compose file yet.
 
 ## Build-order roadmap
 
@@ -158,7 +165,7 @@ runs and can be demoed, not a pile of unfinished stubs.
 - [x] **Phase 0 — Repo foundation**: `CLAUDE.md`, `docs/architecture.md`, ADRs, Gradle multi-module
       build (version catalog + `build-logic/` convention plugins), `libs/event-contracts`,
       `libs/platform`
-- [ ] **Phase 1 — Core trading loop, locally**: account-service, order-service, ledger-service,
+- [x] **Phase 1 — Core trading loop, locally**: account-service, order-service, ledger-service,
       matching-engine on Docker Compose with Kafka and Postgres
 - [ ] **Phase 2 — Live market**: market-data-service with WebSockets, portfolio-service and
       leaderboards (the React app is built in the other repo against these APIs)
@@ -176,7 +183,8 @@ last:
 3. `order-service` — idempotency keys, a synchronous call to another service (ledger holds), and
    publishing to Kafka via the outbox.
 4. `matching-engine` — consuming Kafka, in-memory per-player state, publishing trades; the first
-   service with a plain-Java (non-Spring) domain core.
+   service with a plain-Java (non-Spring) domain core. ✅ done: a price-time-priority order book per
+   player, dedup by order id, direct (non-outbox) publish to `trades` since it has no database.
 
 ## Design docs
 
