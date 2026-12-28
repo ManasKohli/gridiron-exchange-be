@@ -22,4 +22,5 @@ include(
     "services:ledger-service",
     "services:order-service",
     "services:matching-engine",
+    "services:market-data-service",
 )
