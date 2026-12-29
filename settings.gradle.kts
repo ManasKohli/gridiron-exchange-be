@@ -23,4 +23,5 @@ include(
     "services:order-service",
     "services:matching-engine",
     "services:market-data-service",
+    "services:portfolio-service",
 )
