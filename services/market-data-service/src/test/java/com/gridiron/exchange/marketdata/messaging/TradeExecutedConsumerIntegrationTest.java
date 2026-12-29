@@ -8,6 +8,7 @@ import com.gridiron.exchange.contracts.Topics;
 import com.gridiron.exchange.contracts.event.EventEnvelope;
 import com.gridiron.exchange.contracts.event.PriceChangedEvent;
 import com.gridiron.exchange.contracts.event.TradeExecutedEvent;
+import com.gridiron.exchange.marketdata.service.PlayerPriceNotFoundException;
 import com.gridiron.exchange.marketdata.service.PriceService;
 import com.gridiron.exchange.marketdata.testsupport.AbstractIntegrationTest;
 import java.time.Duration;
@@ -63,6 +64,7 @@ class TradeExecutedConsumerIntegrationTest extends AbstractIntegrationTest {
 
     await()
         .atMost(Duration.ofSeconds(30))
+        .ignoreException(PlayerPriceNotFoundException.class)
         .untilAsserted(() ->
             assertThat(priceService.getLastPrice(playerId).priceMinorUnits()).isEqualTo(150L));
 
