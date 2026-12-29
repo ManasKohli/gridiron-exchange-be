@@ -27,7 +27,7 @@ tables directly.
 | ledger-service | Cash, positions, holds, dividends — **the only writer of money** | Postgres append-only ledger + outbox | REST for holds; consumes `trades`, `weekly-points`; publishes `balances` |
 | matching-engine | One in-memory order book per player | Kafka (rebuilds by replaying `orders` + snapshots) | Consumes `orders`; publishes `trades` |
 | market-data-service | Last price, candles, live price stream | Redis | Consumes `trades`; publishes `prices`; WebSocket to browsers |
-| portfolio-service | Read models: holdings value, rankings, leaderboards, fair value from Snowflake | Postgres + Redis sorted sets | Consumes `trades`, `balances`, `prices` |
+| portfolio-service | Read models: holdings value, rankings, leaderboards, fair value from Snowflake | Postgres + Redis sorted sets | Consumes `balances`, `prices` |
 | stats-ingestion-service | The only caller of the Sleeper API | Postgres | Scheduled job; publishes `weekly-points` |
 
 ## Order flow (buy order, end to end)

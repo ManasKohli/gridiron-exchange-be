@@ -59,8 +59,7 @@ graph LR
     ORD -->|orders| ME[matching-engine]
     ME -->|trades| LED
     ME -->|trades| MD
-    ME -->|trades| PF[portfolio-service]
-    LED -->|balances| PF
+    LED -->|balances| PF[portfolio-service]
     MD -->|prices| PF
     STATS[stats-ingestion-service] -->|weekly-points| LED
     Sleeper[("Sleeper API")] --> STATS
@@ -81,7 +80,7 @@ tables. Full diagram, the buy-order sequence diagram, and the "why" behind every
 | `ledger-service` | Cash, positions, holds, dividends — **the only writer of money** | Postgres append-only ledger + outbox | REST for holds; consumes `trades`/`weekly-points`; publishes `balances` |
 | `matching-engine` | One in-memory order book per player | Kafka replay + snapshots | Consumes `orders`; publishes `trades` |
 | `market-data-service` | Last price, candles, live price stream | Redis | Consumes `trades`; publishes `prices`; WebSocket to browsers |
-| `portfolio-service` | Read models: holdings value, rankings, leaderboards, fair value | Postgres + Redis sorted sets | Consumes `trades`, `balances`, `prices` |
+| `portfolio-service` | Read models: holdings value, rankings, leaderboards, fair value | Postgres + Redis sorted sets | Consumes `balances`, `prices` |
 | `stats-ingestion-service` | The only caller of the Sleeper API | Postgres | Scheduled job; publishes `weekly-points` |
 
 ### A buy order, end to end

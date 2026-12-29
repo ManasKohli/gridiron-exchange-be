@@ -38,7 +38,6 @@ graph LR
     ORD -->|orders topic| ME
     ME -->|trades topic| LED
     ME -->|trades topic| MD
-    ME -->|trades topic| PF
     LED -->|balances topic| PF
     MD -->|prices topic| PF
     STATS -->|weekly-points topic| LED
@@ -64,7 +63,7 @@ Each service owns its own database — no service reads another service's tables
 | ledger-service | Cash, share positions, holds, dividends. The ONLY writer of money | Postgres, append-only double-entry ledger + outbox | REST for holds; consumes `trades` and `weekly-points`; publishes `balances` |
 | matching-engine | One in-memory order book per player | Kafka (rebuilds state by replaying `orders`, plus periodic snapshots) | Consumes `orders`; publishes `trades` |
 | market-data-service | Last price, candles, live price stream | Redis | Consumes `trades`; publishes `prices`; WebSocket (STOMP or raw) to browsers |
-| portfolio-service | Read models: holdings value, rankings, leaderboards; reads fair value from Snowflake output | Postgres + Redis sorted sets | Consumes `trades`, `balances`, `prices` |
+| portfolio-service | Read models: holdings value, rankings, leaderboards; reads fair value from Snowflake output | Postgres + Redis sorted sets | Consumes `balances`, `prices` |
 | stats-ingestion-service | The only caller of the Sleeper API; weekly fantasy points | Postgres | Scheduled job; publishes `weekly-points` |
 
 ### Buy-order flow
