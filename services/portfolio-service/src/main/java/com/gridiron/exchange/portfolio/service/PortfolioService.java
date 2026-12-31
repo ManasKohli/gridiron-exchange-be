@@ -1,5 +1,7 @@
 package com.gridiron.exchange.portfolio.service;
 
+import java.util.List;
+
 public interface PortfolioService {
 
   /** Upserts a share position from ledger-service's {@code SharePositionChangedEvent}. */
@@ -17,4 +19,7 @@ public interface PortfolioService {
    * zero rather than failing the whole summary.
    */
   PortfolioSummary getPortfolioSummary(String accountId);
+
+  /** Highest total value first. Ranks are computed from the leaderboard sorted set, not here. */
+  List<LeaderboardEntry> getLeaderboard(int limit);
 }

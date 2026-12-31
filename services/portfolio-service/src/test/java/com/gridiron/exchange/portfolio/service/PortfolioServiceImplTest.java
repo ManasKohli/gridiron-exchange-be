@@ -10,6 +10,7 @@ import com.gridiron.exchange.portfolio.model.Holding;
 import com.gridiron.exchange.portfolio.model.PlayerPrice;
 import com.gridiron.exchange.portfolio.repository.CashBalanceRepository;
 import com.gridiron.exchange.portfolio.repository.HoldingRepository;
+import com.gridiron.exchange.portfolio.repository.LeaderboardRepository;
 import com.gridiron.exchange.portfolio.repository.PlayerPriceRepository;
 import java.util.List;
 import java.util.Optional;
@@ -25,13 +26,15 @@ class PortfolioServiceImplTest {
   @Mock private HoldingRepository holdingRepository;
   @Mock private CashBalanceRepository cashBalanceRepository;
   @Mock private PlayerPriceRepository playerPriceRepository;
+  @Mock private LeaderboardRepository leaderboardRepository;
 
   private PortfolioServiceImpl portfolioService;
 
   @BeforeEach
   void setUp() {
     portfolioService =
-        new PortfolioServiceImpl(holdingRepository, cashBalanceRepository, playerPriceRepository);
+        new PortfolioServiceImpl(
+            holdingRepository, cashBalanceRepository, playerPriceRepository, leaderboardRepository);
   }
 
   @Test
@@ -109,5 +112,49 @@ class PortfolioServiceImplTest {
     assertThat(summary.cashBalanceMinorUnits()).isZero();
     assertThat(summary.holdings().get(0).priceMinorUnits()).isZero();
     assertThat(summary.totalValueMinorUnits()).isZero();
+  }
+
+  @Test
+  void recordCashBalanceRefreshesOnlyThatAccountsLeaderboardEntry() {
+    // getPortfolioSummary re-reads via the same mock, so the stub must reflect the update
+    // recordCashBalance just made - a plain mock doesn't simulate persistence across calls.
+    CashBalance existing = new CashBalance("acct-1", 0L);
+    when(cashBalanceRepository.findById("acct-1")).thenReturn(Optional.of(existing));
+
+    portfolioService.recordCashBalance("acct-1", 1_000L);
+
+    verify(leaderboardRepository).updateScore("acct-1", 1_000L);
+  }
+
+  @Test
+  void recordPriceRefreshesEveryAccountHoldingThatPlayer() {
+    when(holdingRepository.findDistinctAccountIdByPlayerId("player-1"))
+        .thenReturn(List.of("acct-1", "acct-2"));
+    when(holdingRepository.findByAccountId("acct-1"))
+        .thenReturn(List.of(new Holding("acct-1", "player-1", 10L)));
+    when(holdingRepository.findByAccountId("acct-2"))
+        .thenReturn(List.of(new Holding("acct-2", "player-1", 5L)));
+    when(playerPriceRepository.findAllById(any()))
+        .thenReturn(List.of(new PlayerPrice("player-1", 100L)));
+
+    portfolioService.recordPrice("player-1", 100L);
+
+    verify(leaderboardRepository).updateScore("acct-1", 1_000L);
+    verify(leaderboardRepository).updateScore("acct-2", 500L);
+  }
+
+  @Test
+  void getLeaderboardRanksHighestTotalValueFirst() {
+    when(leaderboardRepository.topN(2))
+        .thenReturn(
+            List.of(
+                new LeaderboardRepository.Entry("acct-1", 5_000L),
+                new LeaderboardRepository.Entry("acct-2", 3_000L)));
+
+    List<LeaderboardEntry> leaderboard = portfolioService.getLeaderboard(2);
+
+    assertThat(leaderboard)
+        .containsExactly(
+            new LeaderboardEntry(1, "acct-1", 5_000L), new LeaderboardEntry(2, "acct-2", 3_000L));
   }
 }

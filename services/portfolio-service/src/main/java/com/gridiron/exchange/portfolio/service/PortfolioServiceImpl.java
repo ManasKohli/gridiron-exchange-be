@@ -5,10 +5,12 @@ import com.gridiron.exchange.portfolio.model.Holding;
 import com.gridiron.exchange.portfolio.model.PlayerPrice;
 import com.gridiron.exchange.portfolio.repository.CashBalanceRepository;
 import com.gridiron.exchange.portfolio.repository.HoldingRepository;
+import com.gridiron.exchange.portfolio.repository.LeaderboardRepository;
 import com.gridiron.exchange.portfolio.repository.PlayerPriceRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,14 +27,17 @@ public class PortfolioServiceImpl implements PortfolioService {
   private final HoldingRepository holdingRepository;
   private final CashBalanceRepository cashBalanceRepository;
   private final PlayerPriceRepository playerPriceRepository;
+  private final LeaderboardRepository leaderboardRepository;
 
   public PortfolioServiceImpl(
       HoldingRepository holdingRepository,
       CashBalanceRepository cashBalanceRepository,
-      PlayerPriceRepository playerPriceRepository) {
+      PlayerPriceRepository playerPriceRepository,
+      LeaderboardRepository leaderboardRepository) {
     this.holdingRepository = holdingRepository;
     this.cashBalanceRepository = cashBalanceRepository;
     this.playerPriceRepository = playerPriceRepository;
+    this.leaderboardRepository = leaderboardRepository;
   }
 
   @Override
@@ -44,6 +49,7 @@ public class PortfolioServiceImpl implements PortfolioService {
             .orElseGet(() -> new Holding(accountId, playerId, sharesOwned));
     holding.updateShares(sharesOwned);
     holdingRepository.save(holding);
+    refreshLeaderboardEntry(accountId);
   }
 
   @Override
@@ -55,6 +61,7 @@ public class PortfolioServiceImpl implements PortfolioService {
             .orElseGet(() -> new CashBalance(accountId, cashBalanceMinorUnits));
     cashBalance.updateBalance(cashBalanceMinorUnits);
     cashBalanceRepository.save(cashBalance);
+    refreshLeaderboardEntry(accountId);
   }
 
   @Override
@@ -66,6 +73,12 @@ public class PortfolioServiceImpl implements PortfolioService {
             .orElseGet(() -> new PlayerPrice(playerId, priceMinorUnits));
     playerPrice.updatePrice(priceMinorUnits);
     playerPriceRepository.save(playerPrice);
+
+    // A single player's price can move every account that holds it, not just one - unlike the
+    // cash/share cases above, which only ever affect the account the event is about.
+    for (String accountId : holdingRepository.findDistinctAccountIdByPlayerId(playerId)) {
+      refreshLeaderboardEntry(accountId);
+    }
   }
 
   @Override
@@ -95,6 +108,22 @@ public class PortfolioServiceImpl implements PortfolioService {
         holdingsValueMinorUnits,
         cashBalanceMinorUnits + holdingsValueMinorUnits,
         holdingValues);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<LeaderboardEntry> getLeaderboard(int limit) {
+    List<LeaderboardRepository.Entry> entries = leaderboardRepository.topN(limit);
+    return IntStream.range(0, entries.size())
+        .mapToObj(i ->
+            new LeaderboardEntry(
+                i + 1, entries.get(i).accountId(), entries.get(i).totalValueMinorUnits()))
+        .toList();
+  }
+
+  private void refreshLeaderboardEntry(String accountId) {
+    PortfolioSummary summary = getPortfolioSummary(accountId);
+    leaderboardRepository.updateScore(accountId, summary.totalValueMinorUnits());
   }
 
   private HoldingValue toHoldingValue(Holding holding, Map<String, Long> pricesByPlayerId) {
