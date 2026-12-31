@@ -152,8 +152,8 @@ class LedgerServiceImplTest {
     verify(ledgerEntryRepository, org.mockito.Mockito.times(1))
         .save(argThatEntry("seller", AssetType.SHARE, -10L));
 
-    // Two outbox rows: one per cash-moving account.
-    verify(outboxRecordRepository, org.mockito.Mockito.times(2)).save(any());
+    // Four outbox rows: one cash leg and one share leg per account.
+    verify(outboxRecordRepository, org.mockito.Mockito.times(4)).save(any());
   }
 
   @Test

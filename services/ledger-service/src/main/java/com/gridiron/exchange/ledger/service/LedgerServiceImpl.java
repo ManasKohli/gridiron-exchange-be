@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gridiron.exchange.contracts.Topics;
 import com.gridiron.exchange.contracts.event.BalanceChangedEvent;
 import com.gridiron.exchange.contracts.event.EventEnvelope;
+import com.gridiron.exchange.contracts.event.SharePositionChangedEvent;
 import com.gridiron.exchange.contracts.event.TradeExecutedEvent;
 import com.gridiron.exchange.contracts.event.WeeklyPointsPublishedEvent;
 import com.gridiron.exchange.ledger.model.AssetType;
@@ -130,17 +131,11 @@ public class LedgerServiceImpl implements LedgerService {
         -direction * totalCostMinorUnits,
         ReferenceType.TRADE,
         event.tradeId());
-
-    LedgerEntry shareLeg =
-        new LedgerEntry(
-            hold.getAccountId(),
-            AssetType.SHARE,
-            event.playerId(),
-            direction * event.quantityMinorUnits(),
-            LedgerReason.TRADE_SETTLEMENT,
-            ReferenceType.TRADE,
-            event.tradeId());
-    ledgerEntryRepository.save(shareLeg);
+    recordShareChange(
+        hold.getAccountId(),
+        event.playerId(),
+        direction * event.quantityMinorUnits(),
+        event.tradeId());
   }
 
   @Override
@@ -196,6 +191,35 @@ public class LedgerServiceImpl implements LedgerService {
 
     outboxRecordRepository.save(
         new OutboxRecord(Topics.BALANCES, accountId, toJson(balanceChanged)));
+  }
+
+  /**
+   * The share-position sibling of {@link #recordCashChange} — same outbox pattern, same {@code
+   * balances} topic, but a {@link SharePositionChangedEvent} instead of a {@link
+   * BalanceChangedEvent}. ledger-service owns positions as well as cash (docs/architecture.md), so
+   * this is how portfolio-service learns an account's holdings changed without portfolio-service
+   * ever needing to resolve an orderId to an accountId itself.
+   */
+  private void recordShareChange(
+      String accountId, String playerId, long deltaMinorUnits, String tradeId) {
+    LedgerEntry entry =
+        new LedgerEntry(
+            accountId,
+            AssetType.SHARE,
+            playerId,
+            deltaMinorUnits,
+            LedgerReason.TRADE_SETTLEMENT,
+            ReferenceType.TRADE,
+            tradeId);
+    ledgerEntryRepository.save(entry);
+
+    long balanceAfter = ledgerEntryRepository.sumShareBalance(accountId, playerId);
+    EventEnvelope envelope =
+        new EventEnvelope(UUID.randomUUID().toString(), "SharePositionChanged", 1, Instant.now());
+    SharePositionChangedEvent shareChanged =
+        new SharePositionChangedEvent(envelope, accountId, playerId, deltaMinorUnits, balanceAfter);
+
+    outboxRecordRepository.save(new OutboxRecord(Topics.BALANCES, accountId, toJson(shareChanged)));
   }
 
   private String toJson(Object value) {
