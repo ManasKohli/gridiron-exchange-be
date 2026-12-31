@@ -143,18 +143,19 @@ gridiron-exchange-be/
 ```
 ./gradlew build                 # build + test everything currently in the repo
 
-# Build the four Phase 1 service jars the Dockerfiles expect, then bring up the stack:
+# Build the service jars the Dockerfiles expect, then bring up the stack:
 ./gradlew :services:account-service:bootJar :services:order-service:bootJar \
-          :services:ledger-service:bootJar :services:matching-engine:bootJar
+          :services:ledger-service:bootJar :services:matching-engine:bootJar \
+          :services:market-data-service:bootJar :services:portfolio-service:bootJar
 docker compose -f infra/docker-compose/docker-compose.yml up -d --build
 
 ./gradlew :services:<name>:bootRun   # or run one service outside Docker against the compose infra
 ```
 
 `infra/docker-compose/docker-compose.yml` brings up Postgres (one container, one database + role per
-service via `init-multiple-dbs.sql`) and a single-node Kafka broker in KRaft mode, then builds and
-starts `account-service`, `order-service`, `ledger-service` and `matching-engine` from their own
-`Dockerfile`s. Redis and Grafana aren't needed until Phase 2/5 and aren't in the compose file yet.
+service via `init-multiple-dbs.sql`), Redis, and a single-node Kafka broker in KRaft mode, then builds
+and starts all six services from their own `Dockerfile`s. Grafana isn't needed until Phase 5 and isn't
+in the compose file yet.
 
 ## Build-order roadmap
 
@@ -166,7 +167,7 @@ runs and can be demoed, not a pile of unfinished stubs.
       `libs/platform`
 - [x] **Phase 1 — Core trading loop, locally**: account-service, order-service, ledger-service,
       matching-engine on Docker Compose with Kafka and Postgres
-- [ ] **Phase 2 — Live market**: market-data-service with WebSockets, portfolio-service and
+- [x] **Phase 2 — Live market**: market-data-service with WebSockets, portfolio-service and
       leaderboards (the React app is built in the other repo against these APIs)
 - [ ] **Phase 3 — Real stats**: stats-ingestion-service from Sleeper, weekly dividends
 - [ ] **Phase 4 — Snowflake**: Kafka connector, Dynamic Tables, Streamlit dashboard, fair value fed
