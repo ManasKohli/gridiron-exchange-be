@@ -1,5 +1,6 @@
 package com.gridiron.exchange.portfolio;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -7,11 +8,13 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Enforces the controller/service/repository/model layering from CLAUDE.md. Only {@code model}
- * exists so far — the other layers land in later commits as each one is built, which is why every
- * layer is optional here (an empty layer doesn't fail the rule).
+ * Enforces the controller/service/repository/model layering from CLAUDE.md. {@code
+ * withOptionalLayers(true)} stays set even now that every layer exists, since it's a no-op once a
+ * layer is non-empty and keeps this test from needing to change again if a future layer starts
+ * empty.
  */
 class ArchitectureTest {
 
@@ -48,6 +51,21 @@ class ArchitectureTest {
             .mayOnlyBeAccessedByLayers("Service", "Messaging", "Config")
             .whereLayer("Messaging")
             .mayOnlyBeAccessedByLayers("Service", "Config");
+
+    rule.check(classes);
+  }
+
+  @Test
+  void controllersAreAnnotatedRestControllers() {
+    ArchRule rule =
+        classes()
+            .that()
+            .resideInAPackage(BASE_PACKAGE + ".controller..")
+            .and()
+            .haveSimpleNameEndingWith("Controller")
+            .should()
+            .beAnnotatedWith(RestController.class)
+            .allowEmptyShould(true);
 
     rule.check(classes);
   }
